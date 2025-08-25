@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Tic Tac Toe - Game</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .board {
+      display: grid;
+      gap: 2px;
+      margin: 20px auto;
+      max-width: 600px;
+    }
+    .cell {
+      border: 1px solid #ccc;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+      background: white;
+      min-height: 50px;
+    }
+    .cell:hover {
+      background: #f8f9fa;
+    }
+    .cell-x {
+      color: #dc3545;
+      cursor: default;
+    }
+    .cell-o {
+      color: #0d6efd;
+      cursor: default;
+    }
+    .cell-disabled {
+      cursor: not-allowed;
+      background: #f8f9fa;
+    }
+    .cell-occupied {
+      cursor: default;
+    }
+
+    /* Responsive font size for larger boards */
+    .cell-size-5 { font-size: 20px; }
+    .cell-size-9 { font-size: 16px; min-height: 40px; }
+  </style>
+</head>
+<body>
+<div class="container mt-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h4>Tic Tac Toe</h4>
+          <span th:text="'Board: ' + ${boardSize} + 'x' + ${boardSize}"></span>
+        </div>
+        <div class="card-body">
+          <!-- Game Status -->
+          <div th:if="${game.gameState == 'ONGOING'}" class="alert alert-info text-center">
+            Current Player: <span th:text="${game.currentPlayer}"></span>
+            <span th:if="${game.vsComputer and game.currentPlayer == 'O'}" class="fst-italic">
+                                (Computer's turn)
+                            </span>
+          </div>
+          <div th:if="${game.gameState == 'WIN'}" class="alert alert-success text-center">
+            Player <span th:text="${game.winner}"></span> Wins!
+          </div>
+          <div th:if="${game.gameState == 'DRAW'}" class="alert alert-warning text-center">
+            It's a Draw!
+          </div>
+
+          <!-- Game Board -->
+          <div class="board" th:style="'grid-template-columns: repeat(' + ${boardSize} + ', 1fr);'">
+            <div th:each="row, rowStat : ${game.board}">
+              <div th:each="cell, colStat : ${row}"
+                   th:class="'cell ' +
+                                         (${cell == 'X'} ? 'cell-x ' : '') +
+                                         (${cell == 'O'} ? 'cell-o ' : '') +
+                                         (${game.gameState != 'ONGOING'} ? 'cell-disabled ' : '') +
+                                         (${cell != 'EMPTY'} ? 'cell-occupied ' : '') +
+                                         'cell-size-' + ${boardSize}"
+                   th:attr="data-row=${rowStat.index}, data-col=${colStat.index}"
+                   th:text="${cell == 'EMPTY'} ? '' : ${cell}"
+                   onclick="handleCellClick(this)">
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-3">
+            <form th:action="@{/game/reset}" method="post">
+              <button type="submit" class="btn btn-warning me-md-2">New Game</button>
+            </form>
+            <a th:href="@{/game}" class="btn btn-secondary">Main Menu</a>
+            <a th:href="@{/game/history}" class="btn btn-info ms-md-2">View History</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form id="moveForm" th:action="@{/game/move}" method="post">
+  <input type="hidden" name="row" id="rowInput">
+  <input type="hidden" name="col" id="colInput">
+  <input type="hidden" name="boardSize" th:value="${boardSize}">
+  <input type="hidden" name="vsComputer" th:value="${game.vsComputer}">
+</form>
+
+<script>
+  function handleCellClick(cell) {
+    // Check if cell is clickable
+    if (cell.classList.contains('cell-disabled') || cell.classList.contains('cell-occupied')) {
+      return;
+    }
+
+    const row = cell.getAttribute('data-row');
+    const col = cell.getAttribute('data-col');
+
+    document.getElementById('rowInput').value = row;
+    document.getElementById('colInput').value = col;
+    document.getElementById('moveForm').submit();
+  }
+
+  // Disable right-click context menu on cells
+  document.addEventListener('contextmenu', function(e) {
+    if (e.target.classList.contains('cell')) {
+      e.preventDefault();
+    }
+  });
+</script>
+</body>
+</html>
